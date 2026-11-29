@@ -43,9 +43,9 @@ aside.closed .sub{margin-bottom:0}
 <div id="potree_render_area"></div>
 <aside id="panel">
   <button id="collapse" aria-label="操作パネルをたたむ" aria-expanded="true">−</button>
-  <div class="eyebrow">TOKYO · 2026.11.08 + 11.21 · REBUILT 11.27</div>
+  <div class="eyebrow">TOKYO · 2026.11.08 + 11.21 · REBUILT 11.30</div>
   <h1>Ookayama Colour Map</h1>
-  <div class="sub">11/08 と 11/21 午後の 8 走行を RTK FIX で統合し、床の二重を 1 枚にそろえて、カメラ画像から面の色を付け、照明の色かぶりを割り戻した地図。色の付いた点を 13 cm、色の付かなかった点（灰色）を 25 cm ごとにまとめた 6303 万点を、見ている場所だけ細かく読み込みます。</div>
+  <div class="sub">11/08 と 11/21 午後の 8 走行を RTK FIX で統合し、床の二重を 1 枚にそろえて、カメラ画像から面の色を付け、照明の色かぶりを割り戻した地図。色の付いた点を 13 cm、色の付かなかった点（灰色）を 25 cm ごとにまとめた 5887 万点を、見ている場所だけ細かく読み込みます。</div>
   <div class="details">
     <div class="row"><label for="quality">画質</label><select id="quality"><option value="auto">自動</option><option value="low">軽量（古いスマホ向け）</option><option value="mid">標準</option><option value="high">高画質</option></select></div>
     <div class="row"><label for="budget">描く点の上限</label><output id="budgetOut"></output></div>
@@ -63,7 +63,7 @@ aside.closed .sub{margin-bottom:0}
 <script type="module">
 import { MapControls } from './map-controls.js';
 const DATA = new URLSearchParams(location.search).get('data')
-  || 'https://unilab01.github.io/ookayama-pointcloud-data-20261108/fusion_1127/metadata.json';
+  || 'https://unilab01.github.io/ookayama-pointcloud-data-20261108/fusion_1130/metadata.json';
 const params = new URLSearchParams(location.search);
 const mobile = matchMedia('(max-width: 800px)').matches;
 

@@ -12,8 +12,8 @@ Built with [three.js](https://threejs.org/) (MIT, see vendor/LICENSE).
 
 ## スマホ向けの軽量版: [mobile/](https://unilab01.github.io/ookayama-pointcloud-viewer/mobile/)
 
-下の colormap/ と同じ地図（照明補正版）を 47 cm ごとにまとめた 619 万点（約 50 MB）。直下のビューア（three.js）と同じ形式で、データはこのリポジトリの mobile/data にあります。
+下の colormap/ と同じ地図（照明補正版）を 47 cm ごとにまとめた 547 万点（約 44 MB）。直下のビューア（three.js）と同じ形式で、データはこのリポジトリの mobile/data にあります。
 
 ## 新しいページ: [colormap/](https://unilab01.github.io/ookayama-pointcloud-viewer/colormap/)
 
-11/08 と 11/21 午後の 8 走行を RTK FIX で統合し、床の二重をそろえた地図に色を付け、照明の色かぶりを割り戻したもの（2026-11-28 版。色の付いた点を 13 cm、色の付かなかった点を 25 cm ごとに平均した 6303 万点、Potree 1.8.2 で表示）。点群データは [ookayama-pointcloud-data-20261108](https://github.com/unilab01/ookayama-pointcloud-data-20261108) の GitHub Pages から読み込みます（このサイトの 1 GB 制限のため分けています）。Potree は BSD-2-Clause（colormap/potree/LICENSE）。
+11/08 と 11/21 午後の 8 走行を RTK FIX で統合し、床の二重をそろえた地図に色を付け、照明の色かぶりを割り戻したもの（2026-11-30 版。11/21 16:33 の走行の RTK FIX が途切れてずれていた区間を除き、壁の二重を解消。色の付いた点を 13 cm、色の付かなかった点を 25 cm ごとに平均した 5887 万点、Potree 1.8.2 で表示）。点群データは [ookayama-pointcloud-data-20261108](https://github.com/unilab01/ookayama-pointcloud-data-20261108) の GitHub Pages から読み込みます（このサイトの 1 GB 制限のため分けています）。Potree は BSD-2-Clause（colormap/potree/LICENSE）。
