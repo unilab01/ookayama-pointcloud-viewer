@@ -12,7 +12,7 @@ Built with [three.js](https://threejs.org/) (MIT, see vendor/LICENSE).
 
 ## スマホ向けの軽量版: [mobile/](https://unilab01.github.io/ookayama-pointcloud-viewer/mobile/)
 
-下の colormap/ と同じ地図（照明補正版）を 47 cm ごとにまとめた 547 万点（約 44 MB）。直下のビューア（three.js）と同じ形式で、データはこのリポジトリの mobile/data にあります。
+下の colormap/ と同じ地図（照明補正版）を 47 cm ごとにまとめ、東京科学大学 大岡山キャンパス（OSM relation 1422843）の外の建物を除いた 531 万点（約 43 MB）。キャンパスを通る道路・線路は残しています。直下のビューア（three.js）と同じ形式で、データはこのリポジトリの mobile/data にあります。
 
 ## 新しいページ: [colormap/](https://unilab01.github.io/ookayama-pointcloud-viewer/colormap/)
 

@@ -16,7 +16,7 @@
 <div class="row"><label for="edl">Depth shading (EDL)</label><input id="edl" type="checkbox" checked></div>
 <div class="row"><select id="mode" aria-label="Navigation mode"><option value="map">Map</option><option value="fly">Fly · WASD</option></select><button id="reset">Reset view</button></div>
 <div id="stats" role="status">Preparing renderer…</div><div id="error" role="alert"></div>
-<p class="help">タッチ: 1 本指で地図を掴んで移動 · 2 本指でつまんで拡大縮小・ひねって回転・そろえて上下に動かして傾き · ダブルタップで寄る。<br>マウス: 左ドラッグで移動 · 右ドラッグで回転と傾き · ホイールでカーソルの場所へ拡大縮小。<br>Fly: drag to look · WASD to move · Q/E down/up · Shift for speed.<br>スマホ向けの軽量版（約 44 MB）。11/08 と 11/21 午後の 8 走行を RTK FIX で統合し、床の二重をそろえ、照明の色かぶりを割り戻した色付き地図を、47 cm ごとにまとめた 547 万点です（2026-11-30 版）。<br><a href="../colormap/" style="color:#8bcbb7;pointer-events:auto">→ 細かい版（5887 万点、PC 向け）</a></p></div></aside>
+<p class="help">タッチ: 1 本指で地図を掴んで移動 · 2 本指でつまんで拡大縮小・ひねって回転・そろえて上下に動かして傾き · ダブルタップで寄る。<br>マウス: 左ドラッグで移動 · 右ドラッグで回転と傾き · ホイールでカーソルの場所へ拡大縮小。<br>Fly: drag to look · WASD to move · Q/E down/up · Shift for speed.<br>スマホ向けの軽量版（約 43 MB）。11/08 と 11/21 午後の 8 走行を RTK FIX で統合し、床の二重をそろえ、照明の色かぶりを割り戻した色付き地図を、47 cm ごとにまとめ、大岡山キャンパスの外の建物を除いた 531 万点です（2026-11-30 版。キャンパスを通る道路・線路は残しています）。<br><a href="../colormap/" style="color:#8bcbb7;pointer-events:auto">→ 細かい版（5887 万点、PC 向け）</a></p></div></aside>
 <div class="touch" id="touch"><button data-key="KeyA" aria-label="Move left">←</button><button data-key="KeyW" aria-label="Move forward">↑</button><button data-key="KeyS" aria-label="Move backward">↓</button><button data-key="KeyD" aria-label="Move right">→</button></div>
 <div class="tag">LOCAL METRES · Z UP<br>RTK-fused LiDAR map + camera colour</div>
 <script type="module" src="./viewer.js"></script>
