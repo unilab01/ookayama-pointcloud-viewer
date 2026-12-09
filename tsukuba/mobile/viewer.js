@@ -1,0 +1,63 @@
+import * as THREE from 'three';
+import {MapControls} from './map-controls.js';
+const $=id=>document.getElementById(id), mobile=matchMedia('(pointer:coarse)').matches;
+const reportError=e=>{$('error').textContent=String(e.message||e);console.error(e);};
+window.addEventListener('unhandledrejection',e=>reportError(e.reason));
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));renderer.setClearColor(0x20242a);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(55,1,.1,3000);camera.up.set(0,0,1);
+// 指の下に描かれている点を拾う（画面上で 14 px 以内の点のうち、いちばん手前のもの）
+function pickPoint(x,y){if(!nodes)return null;camera.updateMatrixWorld();const m=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements;const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,px=x/w*2-1,py=1-y/h*2,rx=28/w,ry=28/h;let best=null,bestZ=Infinity;for(const n of nodes.values()){if(!n.mesh?.visible||!n.sphere)continue;const a=n.mesh.geometry.attributes.position.array,c=a.length,s=65535,mx=n.min.x,my=n.min.y,mz=n.min.z,sx=n.span.x/s,sy=n.span.y/s,sz=n.span.z/s;for(let i=0;i<c;i+=3){const X=mx+a[i]*sx,Y=my+a[i+1]*sy,Zp=mz+a[i+2]*sz,W=m[3]*X+m[7]*Y+m[11]*Zp+m[15];if(W<=.1)continue;const u=(m[0]*X+m[4]*Y+m[8]*Zp+m[12])/W-px;if(u>rx||u<-rx)continue;const v=(m[1]*X+m[5]*Y+m[9]*Zp+m[13])/W-py;if(v>ry||v<-ry)continue;if((u/rx)**2+(v/ry)**2>1)continue;if(W<bestZ){bestZ=W;best=[X,Y,Zp];}}}return best?new THREE.Vector3(...best):null;}
+const controls=new MapControls(camera,renderer.domElement,{pick:pickPoint,minDist:1,maxDist:2500,onChange:()=>{lastSelect=0;}});
+const target=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});
+target.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);
+const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const postMat=new THREE.RawShaderMaterial({uniforms:{colorTex:{value:target.texture},depthTex:{value:target.depthTexture},pixel:{value:new THREE.Vector2()},enabled:{value:true},near:{value:.1},far:{value:3000}},depthTest:false,depthWrite:false,
+vertexShader:`precision highp float;attribute vec3 position;attribute vec2 uv;varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position,1.);}`,
+fragmentShader:`precision highp float;uniform sampler2D colorTex,depthTex;uniform vec2 pixel;uniform bool enabled;uniform float near,far;varying vec2 vUv;
+float linearDepth(float d){return 2.*near*far/(far+near-(2.*d-1.)*(far-near));}
+void main(){vec3 col=texture2D(colorTex,vUv).rgb;float d=texture2D(depthTex,vUv).x;if(enabled&&d<1.){float z=linearDepth(d);float response=0.;for(int i=0;i<8;i++){float a=float(i)*.785398;float v=texture2D(depthTex,vUv+vec2(cos(a),sin(a))*pixel*2.).x;response+=max(0.,log2(z)-log2(linearDepth(v)));}col*=exp(-response*1.8);}gl_FragColor=vec4(col,1.);}`});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMat));
+const pointVertex=`precision highp float;uniform mat4 modelViewMatrix,projectionMatrix;uniform vec3 nodeMin,nodeSpan;uniform float focal,scale,radiusMax;attribute vec3 position,color;attribute float radius;varying vec3 vColor;void main(){vec4 p=modelViewMatrix*vec4(nodeMin+position*nodeSpan,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(2.*max(radius*radiusMax,.005)*scale*focal/max(.01,-p.z),1.,64.);vColor=color;}`;
+// Input RGB is already display RGB. Raw shaders preserve the bytes through the
+// offscreen target and final canvas; no second sRGB encoding is applied.
+const pointFragment=`precision highp float;varying vec3 vColor;void main(){vec2 p=gl_PointCoord*2.-1.;if(dot(p,p)>1.)discard;gl_FragColor=vec4(vColor,1.);}`;
+let metadata,nodes,root,center,extent,chosen=new Set(),queue=[],active=0,cachedPoints=0,shownPoints=0,fps=0,frameCount=0,lastFPS=performance.now(),lastSelect=0,firstPointMs=null;
+let pointBudget=mobile?800000:4000000;
+$('budget').value=pointBudget/1e6;$('budgetValue').value=(pointBudget/1e6).toFixed(1)+' M';
+$('budget').oninput=()=>{pointBudget=Math.round(+$('budget').value*1e6);$('budgetValue').value=(pointBudget/1e6).toFixed(1)+' M';lastSelect=0;};
+$('scale').oninput=()=>{$('scaleValue').value=(+$('scale').value).toFixed(1)+'×';};
+$('edl').onchange=()=>postMat.uniforms.enabled.value=$('edl').checked;
+$('collapse').onclick=()=>{const closed=document.querySelector('aside').classList.toggle('closed');$('collapse').textContent=closed?'+':'−';$('collapse').setAttribute('aria-expanded',!closed);};
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();const s=renderer.getDrawingBufferSize(new THREE.Vector2());target.setSize(s.x,s.y);postMat.uniforms.pixel.value.set(1/s.x,1/s.y);}
+addEventListener('resize',resize);resize();
+function reset(){if(!center)return;if($('mode').value!=='map'){$('mode').value='map';setMode();}controls.lookFrom(center.clone().add(new THREE.Vector3(.1,-.76,.68).multiplyScalar(extent*1.15)),center);lastSelect=0;}
+$('reset').onclick=reset;
+const keys=new Set();let dragging=false,lastX=0,lastY=0;
+function setMode(){const fly=$('mode').value==='fly';controls.enabled=!fly;$('touch').classList.toggle('show',fly&&mobile);keys.clear();if(!fly)controls.sync();}
+$('mode').onchange=setMode;
+addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName))return;if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight'].includes(e.code)){keys.add(e.code);e.preventDefault();}});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();dragging=false;});
+for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);};b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.key);}
+renderer.domElement.addEventListener('pointerdown',e=>{if($('mode').value!=='fly')return;dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+const zAxis=new THREE.Vector3(0,0,1);
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||$('mode').value!=='fly')return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;const dir=camera.getWorldDirection(new THREE.Vector3());dir.applyAxisAngle(zAxis,-dx*.003);const right=new THREE.Vector3().crossVectors(dir,zAxis).normalize();const pitch=Math.asin(THREE.MathUtils.clamp(dir.z,-1,1));const step=THREE.MathUtils.clamp(-dy*.003,-1.5-pitch,1.5-pitch);dir.applyAxisAngle(right,step);camera.lookAt(camera.position.clone().add(dir));});
+function flyStep(dt){if($('mode').value!=='fly'||!center)return;const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?36:9)*dt,dir=camera.getWorldDirection(new THREE.Vector3()),right=new THREE.Vector3().crossVectors(dir,zAxis).normalize();if(keys.has('KeyW'))camera.position.addScaledVector(dir,speed);if(keys.has('KeyS'))camera.position.addScaledVector(dir,-speed);if(keys.has('KeyA'))camera.position.addScaledVector(right,-speed);if(keys.has('KeyD'))camera.position.addScaledVector(right,speed);if(keys.has('KeyQ'))camera.position.z-=speed;if(keys.has('KeyE'))camera.position.z+=speed;}
+const frustum=new THREE.Frustum(),vp=new THREE.Matrix4();
+function selectNodes(){if(!root)return;camera.updateMatrixWorld();frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));const candidates=[root],wanted=new Set();let used=0;const height=innerHeight/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));function score(n){const d=Math.max(1,n.sphere.center.distanceTo(camera.position)-n.sphere.radius);return n.size*height/d;}
+while(candidates.length){candidates.sort((a,b)=>score(a)-score(b));const n=candidates.pop();if(n!==root&&!frustum.intersectsBox(n.box))continue;if(used+n.count>pointBudget)continue;wanted.add(n.id);used+=n.count;if(score(n)>22)for(const id of n.children)candidates.push(nodes.get(id));}
+chosen=wanted;queue=[...wanted].map(id=>nodes.get(id)).filter(n=>!n.mesh&&!n.loading&&(!n.retryAt||performance.now()>n.retryAt)).sort((a,b)=>a.depth-b.depth||score(b)-score(a));
+shownPoints=0;for(const n of nodes.values()){if(n.mesh){n.mesh.visible=wanted.has(n.id);if(n.mesh.visible){shownPoints+=n.count;n.used=performance.now();}}}
+evict();pump();}
+function evict(){const limit=pointBudget*1.35;const stale=[...nodes.values()].filter(n=>n.mesh&&!chosen.has(n.id)).sort((a,b)=>a.used-b.used);for(const n of stale){if(cachedPoints<=limit)break;scene.remove(n.mesh);n.mesh.geometry.dispose();n.mesh.material.dispose();n.mesh=null;cachedPoints-=n.count;}}
+async function load(n){n.loading=true;active++;try{const response=await fetch(new URL(`./data/${n.id}.bin`,import.meta.url));if(!response.ok)throw Error(`${n.id}: HTTP ${response.status}`);const raw=metadata.compression==='gzip'?await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await response.arrayBuffer();if(raw.byteLength!==n.count*10)throw Error(`Invalid node ${n.id}`);const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(new Uint16Array(raw,0,n.count*3),3,true));geometry.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(raw,n.count*6,n.count*3),3,true));geometry.setAttribute('radius',new THREE.BufferAttribute(new Uint8Array(raw,n.count*9,n.count),1,true));const material=new THREE.RawShaderMaterial({uniforms:{nodeMin:{value:n.min},nodeSpan:{value:n.span},focal:{value:1},scale:{value:+$('scale').value},radiusMax:{value:metadata.radiusMax}},vertexShader:pointVertex,fragmentShader:pointFragment});n.mesh=new THREE.Points(geometry,material);n.mesh.frustumCulled=false;n.mesh.visible=chosen.has(n.id);n.used=performance.now();scene.add(n.mesh);cachedPoints+=n.count;if(firstPointMs===null)firstPointMs=performance.now();lastSelect=0;evict();}catch(e){n.retryAt=performance.now()+10000;reportError(e);}finally{n.loading=false;active--;pump();}}
+function pump(){while(active<4&&queue.length){const n=queue.shift();if(chosen.has(n.id)&&!n.mesh&&!n.loading)load(n);}}
+let previous=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-previous)/1000);previous=now;flyStep(dt);if(now-lastSelect>220){selectNodes();lastSelect=now;}const focal=renderer.domElement.height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));if(nodes)for(const n of nodes.values())if(n.mesh?.visible){n.mesh.material.uniforms.focal.value=focal;n.mesh.material.uniforms.scale.value=+$('scale').value;}
+renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam);frameCount++;if(now-lastFPS>700){fps=frameCount*1000/(now-lastFPS);frameCount=0;lastFPS=now;$('stats').textContent=`${(shownPoints/1e6).toFixed(2)} M loaded / ${(pointBudget/1e6).toFixed(1)} M budget · ${fps.toFixed(0)} FPS · ${active} fetching`;}}
+requestAnimationFrame(animate);
+try{const response=await fetch(new URL('./data/hierarchy.json',import.meta.url));if(!response.ok)throw Error(`Hierarchy HTTP ${response.status}`);metadata=await response.json();nodes=new Map(metadata.nodes.map(n=>{n.min=new THREE.Vector3(...n.min);n.span=new THREE.Vector3(...n.max).sub(n.min).max(new THREE.Vector3(1e-5,1e-5,1e-5));const lo=new THREE.Vector3(...n.cellMin);n.box=new THREE.Box3(lo,lo.clone().addScalar(n.size));n.sphere=n.box.getBoundingSphere(new THREE.Sphere());return[n.id,n];}));root=nodes.get(metadata.root);const lo=new THREE.Vector3(...metadata.bounds.min),hi=new THREE.Vector3(...metadata.bounds.max);center=lo.clone().add(hi).multiplyScalar(.5);extent=hi.clone().sub(lo).length();$('dataset').textContent=`${(metadata.points/1e6).toFixed(2)} M points · ${Math.round(metadata.fineSpacing*100)} cm voxels · progressive octree`;reset();
+// Small read-only diagnostics plus deterministic views for offline verification.
+window.viewer={get stats(){return{shownPoints,cachedPoints,active,selected:chosen.size,fps,firstPointMs,total:metadata.points};},get camera(){return{position:camera.position.toArray(),target:controls.centerHit().toArray(),yaw:controls.yaw,tilt:controls.tilt};},setView(position,lookAt){keys.clear();if($('mode').value!=='map'){$('mode').value='map';setMode();}controls.lookFrom(new THREE.Vector3(...position),new THREE.Vector3(...lookAt));lastSelect=0;},pick:pickPoint,controls,reset};
+}catch(e){reportError(e);}
